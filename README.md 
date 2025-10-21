@@ -1,0 +1,46 @@
+🤝 DecentralizedEscrow.sol: ¡Mi Contrato como Notario Digital!
+
+¡Hola, mundo! Olvídense de los abogados y los bancos. Acabo de construir mi propio servicio de fideicomiso (escrow) en la blockchain. Este proyecto es la prueba de que un Smart Contract puede ser el intermediario más confiable del planeta, garantizando que el dinero solo se mueva si se cumplen las reglas. ¡Es como un apretón de manos digital con código!
+
+🧠 Lo que Aprendí: Confianza en el Código, No en las Personas
+Este contrato encapsula la esencia de las transacciones condicionales. Tuve que dominar tres grandes áreas para que funcionara sin fallas:
+
+1. El Rol de Escrow (Fideicomiso)
+El Contrato es el Árbitro Neutral: El DecentralizedEscrow.sol es el tercero de confianza. Cuando el comprador (s_buyer) despliega el contrato (o llama a depositFunds si lo hubiera agregado), el Ether queda bloqueado. Nadie, ni siquiera yo como deployer, puede tocarlo.
+
+La Finalidad de s_isDeposited: Esta variable booleana es crítica. Asegura que la transacción solo se resuelva una vez. Una vez que los fondos se liberan, el contrato queda "vacío" para esa transacción.
+
+2. Roles y Permisos (La Seguridad)
+Mi mayor desafío fue definir quién puede hacer qué. Aquí es donde los modificadores brillaron.
+
+onlyBuyer() y onlySeller(): Impiden que el vendedor confirme la recepción o que el comprador confirme la entrega. ¡Separación de poderes!
+
+s_arbiter: Este es el "Plan B". Si el comprador (s_buyer) y el vendedor (s_seller) no se ponen de acuerdo, solo el s_arbiter puede llamar a resolveDispute() y decidir a dónde va el Ether bloqueado.
+
+La Ruta Feliz: La ruta ideal es cuando ambos llaman a sus respectivas funciones (confirmReceipt() y confirmDelivery()). Cuando ambas banderas están en true, el contrato llama a la función privada _releaseFundsToSeller() y la transacción se completa automáticamente.
+
+3. Manejo de Pagos Seguros
+Tuve que recordar cómo se mueven los fondos de forma segura en Solidity.
+
+Transferencia Segura: Para enviar el premio (el balance total del contrato) al ganador (o al vendedor), utilicé el patrón de call{value: amount}("").
+
+Solidity
+
+(bool success, ) = s_seller.call{value: amountToPay}("");
+require(success, "Transfer failed");
+Esto garantiza que el contrato solo avance si la transferencia de ETH se realiza con éxito, protegiéndonos contra reentrancy attacks y manejando adecuadamente las fallas.
+
+🚀 ¿Cómo Funciona Mi Contrato? (El Flujo)
+Inicio (Deploy): El Comprador (s_buyer, msg.sender) despliega el contrato, especificando el Vendedor (s_seller) y el Árbitro (s_arbiter), y enviando el ETH de la compra (msg.value) en ese mismo momento.
+
+Entrega: El Vendedor envía el artículo/servicio.
+
+Confirmación de Entrega: El Vendedor llama a confirmDelivery(). La bandera s_deliveryConfirmed se pone en true.
+
+Confirmación de Recepción: El Comprador llama a confirmReceipt(). La bandera s_itemReceived se pone en true.
+
+¡Pago Automático! Dado que ambas banderas están en true, el contrato ejecuta _releaseFundsToSeller() y transfiere el ETH al Vendedor.
+
+Disputa (Si hay problemas): Si se estancan, el Árbitro llama a resolveDispute(), selecciona a un ganador (Comprador o Vendedor), y el contrato transfiere el ETH a esa parte, terminando la transacción.
+
+¡Con este contrato, he construido un pilar de confianza en un mundo sin confianza! Es una lección fundamental para cualquier proyecto DeFi o Marketplace.
